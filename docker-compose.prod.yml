@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: react-form-builder-app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    env_file:
+      - .env.production
+    depends_on:
+      - db
+      - redis
+    networks:
+      - react_form_builder
+
+  db:
+    image: postgres:14
+    container_name: react-form-builder-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: react_form_builder
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: change_me
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - react_form_builder
+
+  redis:
+    image: redis:7-alpine
+    container_name: react-form-builder-redis
+    restart: unless-stopped
+    networks:
+      - react_form_builder
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    container_name: react-form-builder-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - app
+    networks:
+      - react_form_builder
+
+volumes:
+  postgres_data:
+
+networks:
+  react_form_builder:
+    driver: bridge
